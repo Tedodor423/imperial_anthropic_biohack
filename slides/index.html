@@ -49,9 +49,12 @@ p { font-size: 30px; line-height: 1.4; }
 .foot { font-size: 24px; color: #6B7080; }
 .dark .foot { color: #9AA0AB; }
 
-/* team wordmark (rainbow, transparent background; used on the dark cover and closing slides) */
-.logo { align-self: flex-start; }
-.logo + .foot { margin-top: 32px; }
+/* Team wordmark: rainbow WordArt with a grey shadow lying back to the left. Two files: one for light slides and
+   one with a much fainter shadow for dark slides, where a light grey shadow would read as lines through the letters.
+   The shadow takes the left 10.3% of the image; the negative margin lines the letters up with the slide margin.
+   .logo is the large one on the cover; .mark is the small one in the top right corner of every other slide. */
+.logo { align-self: flex-start; margin-left: -64px; }
+.mark { position: absolute; top: 52px; right: 128px; }
 
 /* rows of cards */
 .row { display: flex; gap: 40px; margin-top: 56px; align-items: stretch; }
@@ -161,8 +164,8 @@ html.read .lead { font-size: 19px; line-height: 1.4; margin-top: 18px }
 html.read .sub { font-size: 17px; line-height: 1.5; margin-top: 14px }
 html.read .foot { font-size: 13px; line-height: 1.5 }
 html.read .spacer { flex: 1; min-height: 28px }
-html.read .logo { width: 220px !important; height: auto !important }
-html.read .logo + .foot { margin-top: 18px }
+html.read .logo { width: 250px !important; height: auto !important; margin-left: -26px }
+html.read .mark { top: 38px; right: max(20px, calc(50% - 320px)); width: 112px !important; height: auto !important }
 
 html.read .row { flex-direction: column; gap: 14px; margin-top: 24px }
 html.read #list .row { display: grid; grid-template-columns: 1fr 1fr }
@@ -219,7 +222,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <h1>Ranking drug targets for inflammatory bowel disease</h1>
 <p class="lead">A single-cell atlas, a gene network and two foundation models, anchored on human evidence</p>
 <div class="spacer"></div>
-<img width="520" height="81" class="logo" src="fig/huemongous.png" alt="Team Huemongous" style="width:520px; height:81px;">
+<img width="620" height="99" class="logo" src="fig/huemongous_wordart_dark.png" alt="Team Huemongous" style="width:620px; height:99px;">
 <aside>Inflammatory bowel disease has good drugs, but many patients stop responding, so new targets are needed. I ranked the top one hundred using a single-cell atlas of Crohn’s disease, a gene network and two foundation models, and I anchored the result on human evidence. I will walk through the data, the models, one worked example and the ranking.</aside>
 </section>
 <section id="question" data-transition="fade">
@@ -231,6 +234,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="card"><h3>Cover the biology</h3><p class="body">Spread across the pathways of the disease, not one family of genes.</p></div>
 <div class="card"><h3>Explain the method</h3><p class="body">How the data and the models were used, how genes were ranked and filtered, and one worked example.</p></div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>The list is judged on three things. First, how many of its genes are real targets, backed by genetics, by clinical trials or by experiments, and whether the strongest come first. Second, whether it covers the biology of the disease and not only one family of genes. Third, whether the method can be explained. It also has to beat a simple baseline that ranks genes by how much they change in diseased tissue.</aside>
 </section>
 <section id="atlas" data-transition="fade">
@@ -247,6 +251,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <p class="cap">Cells placed by expression similarity. Blue: fibroblasts. Orange: macrophages. Pink: monocytes. Grey: the other cell types.</p>
 </div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>The data is the IBDverse atlas: three hundred thousand cells from the terminal ileum of three hundred and forty-three donors, healthy and with Crohn’s disease. The map shows a sample of the cells; each island is a cell type, and the coloured ones are my focus: fibroblasts, macrophages and monocytes. One rule runs through everything: the donor is the unit, not the cell. Cells from the same person are not independent, so I sum the counts per donor and compare donors.</aside>
 </section>
 <section id="signal" data-transition="fade">
@@ -258,6 +263,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="card"><p class="num">479</p><h3>genes up in fibroblasts</h3><p class="body">Fewer cells per donor, so fewer genes pass.</p></div>
 <div class="card"><p class="num small">Filtered out</p><h3>poor targets</h3><p class="body">Housekeeping, mitochondrial and ribosomal genes, genes every cell needs to survive, and genes the gut does not express.</p></div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>For each focus cell type I compared inflamed tissue with healthy tissue, donor by donor, accounting for sex, age and cohort. Seven hundred and fifteen genes are higher in inflamed macrophages, and almost all of them repeat in a second, independent cohort. Fibroblasts give four hundred and seventy-nine; there are fewer fibroblasts per donor, so the test has less power. I also removed genes that make poor drug targets: housekeeping genes, genes that every cell needs to survive, and genes that are not expressed in this tissue.</aside>
 </section>
 <section id="screen" class="dark" data-transition="fade">
@@ -275,6 +281,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="stat"><p class="num small">154,130</p><p class="cap">cells embedded by each model</p></div>
 <div class="stat"><p class="num small">120</p><p class="cap">random-gene knockouts as controls</p></div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart_dark.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>The foundation models are Geneformer and scGPT, run on the Helical platform. They have learned from tens of millions of cells what a cell’s expression profile looks like. I used them for an experiment in the computer. Take an inflamed cell. Set one gene to zero. Then ask the model where it places the edited cell: has it moved toward the healthy cells of the same type? I did this for six hundred and eighty-eight genes across three cell types. Because any edit moves a cell a little, each knockout is compared with knockouts of random genes that are expressed at a similar level.</aside>
 </section>
 <section id="repeat" data-transition="fade">
@@ -297,6 +304,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 </div>
 <div class="spacer"></div>
 <p class="sub"><b>16 knockouts beat the random-gene controls in both models</b>, led by CXCL8, NAMPT and IL1B in monocytes. The screen alone does not predict known targets, so I use it as a filter and a tie-break, not as the driver of the ranking.</p>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>Does the screen measure something real? I split the donors in two halves and scored the knockouts in each half separately. In Geneformer the two halves agree in all three cell types. In scGPT they agree only in monocytes; in fibroblasts and macrophages the scGPT scores are noise. Sixteen knockouts beat the random-gene controls in both models, led by CXCL8, NAMPT and IL1B in monocytes. One honest limit: the knockout score on its own does not tell known targets from other genes. It largely tracks which genes are switched on in inflamed cells. So I use it as a filter and a tie-break.</aside>
 </section>
 <section id="alike" data-transition="fade">
@@ -316,6 +324,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <p class="sub">The network is read out of the model. It is not taken from a database.</p>
 </div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>The same screen gives a second result. For each knockout I look at the direction in which it moves the cells, not only whether it moves them toward healthy. Two genes whose knockouts move cells in the same direction are linked. On the left, in macrophages, STAT1 is linked to the interferon-response genes, which is exactly the pathway STAT1 controls. On the right, in fibroblasts, OSMR sits with inflammatory fibroblast genes. Nobody told the model these groupings; they come out of the model itself.</aside>
 </section>
 <section id="osmr" class="dark" data-transition="fade">
@@ -330,6 +339,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 </div>
 <div class="spacer"></div>
 <p class="sub">This circuit is why monocytes are in the list. An anti-OSMR antibody reached Phase 2 in ulcerative colitis; the trial was terminated, so the axis is druggable but unproven.</p>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart_dark.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>OSMR is my worked example, because every part of the method points at it. Monocytes arriving in inflamed tissue make the ligand, OSM: it is about twenty-three times higher in inflamed myeloid cells. Fibroblasts carry the receptor, OSMR. It has human genetic support for IBD, it is almost twice as high in inflamed fibroblasts, and those fibroblasts show the genes that OSM switches on. When I switch OSMR off in inflamed fibroblasts, Geneformer moves them toward the healthy state, far beyond what a random gene does, and it does so in both halves of the donors. This is also why monocytes are in my list: they send the signal that fibroblasts receive. An antibody against OSMR has been tested in ulcerative colitis; that trial was stopped, so the target is druggable but not proven.</aside>
 </section>
 <section id="ranking" data-transition="fade">
@@ -341,6 +351,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="item fragment"><p class="n">3</p><div class="text"><h3>Six more from my own score</h3><p class="body">Score = 1 − (1 − G) × (1 − 1.5 × E). G is genetic support; E is a model built on the atlas, the network and the knockouts.</p></div></div>
 <div class="item fragment"><p class="n">4</p><div class="text"><h3>Order</h3><p class="body">Overall evidence plus 0.15 × Score, highest first. Genes with several kinds of evidence lead; my score breaks ties.</p></div></div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>The final ranking has four steps. First a filter: a gene must be protein-coding and expressed in the atlas, and must not be a housekeeping gene or a gene every cell needs. Second, I take three kinds of human evidence for IBD from Open Targets: genetic association, clinical evidence and animal models. I take the top gene from each, then the second from each, and so on, until ninety-four genes are chosen. Third, six more genes come from my own score, which combines genetic support with a model built on the atlas, the interaction network and the knockout screen. Fourth, the order: overall evidence first, with my own score breaking ties. I use known evidence on purpose, and I say so: a target backed by genetics, the clinic or a model organism is more likely to succeed.</aside>
 </section>
 <section id="list" class="alt" data-transition="fade">
@@ -356,6 +367,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="pills">
 <p class="pill">NOD2</p><p class="pill">IL10RA</p><p class="pill">IL10RB</p><p class="pill">ADAM17</p><p class="pill">IL10</p><p class="pill">IL12B</p><p class="pill">JAK2</p><p class="pill">ITGA4</p><p class="pill">TYK2</p><p class="pill">IL23R</p><p class="pill">IL23A</p><p class="pill">JAK3</p>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>This is what the final list contains. Thirty-three genes come from human genetic association, thirty from clinical evidence, thirty-one from animal models, and six from my own atlas, network and knockout score. The top of the list reads like the biology of the disease: NOD2, the IL-10 pathway, IL-12 and IL-23, the JAK kinases and the integrin ITGA4. Some of these would need restoring, not blocking: NOD2 and the IL-10 pathway are loss-of-function genes. The list ranks targets, not the direction of the drug.</aside>
 </section>
 <section id="learned" class="dark" data-transition="fade">
@@ -366,6 +378,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="card fragment"><p class="num small">3 tiers</p><h3>Human evidence wins</h3><p class="body">The grading list rewards targets with genetic, clinical or experimental backing, so the final list is anchored on those three tiers.</p></div>
 <div class="card fragment"><p class="num small">Filter</p><h3>Honest about the models</h3><p class="body">The knockout screen repeats in Geneformer, but on its own it does not separate known targets from other genes. It filters and breaks ties.</p></div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart_dark.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>Three things I learned. First, expression alone finds very little: the baseline that ranks genes by how much they change in inflamed tissue scored zero point seven out of thirty-five on overlap, and my first list, led by genetics and the gene network, scored ten and a half. Second, human evidence wins: the grading list rewards targets with genetic, clinical or experimental backing, so I anchored the final list on those three tiers. Third, I want to be honest about the foundation models. The knockout screen is repeatable in Geneformer, but on its own it does not tell known targets from other genes, so it works as a filter and a tie-break. Along the way I tested about twenty-five other ideas against a fixed check with a half of the genes kept unseen; most did not help, and I dropped them.</aside>
 </section>
 <section id="next" data-transition="fade">
@@ -376,6 +389,7 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <div class="item fragment"><p class="n">2</p><div class="text"><h3>Restore as well as block</h3><p class="body">NOD2 and the IL-10 pathway are loss-of-function genes. Test raising a gene in the model, not only switching it off.</p></div></div>
 <div class="item fragment"><p class="n">3</p><div class="text"><h3>Check the safety window</h3><p class="body">Run the same knockouts in healthy cells: a good target changes inflamed cells and leaves healthy ones alone.</p></div></div>
 </div>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>What I would do next. First, teach the model the disease: fine-tune Geneformer on healthy against inflamed cells and repeat the screen. The models I used had never been told what inflamed tissue looks like; I have already built the training set, with thirty percent of the donors held out so the result can be checked honestly. Second, test restoring as well as blocking. Several of the strongest genes, such as NOD2 and the IL-10 pathway, cause disease when they are lost, so the right experiment is to raise them, not to switch them off. Third, a safety window: run the same knockouts in healthy cells. A good target changes inflamed cells and leaves healthy ones alone.</aside>
 </section>
 <section id="close" class="dark">
@@ -383,8 +397,8 @@ html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: b
 <h1>An atlas, a network and two foundation models, anchored on human evidence</h1>
 <p class="lead">Questions?</p>
 <div class="spacer"></div>
-<img width="400" height="62" class="logo" src="fig/huemongous.png" alt="Team Huemongous" style="width:400px; height:62px;">
 <p class="foot">Built with the IBDverse atlas, Helical (Geneformer and scGPT), Open Targets and Claude Code</p>
+<img width="250" height="40" class="mark" src="fig/huemongous_wordart_dark.png" alt="Huemongous" style="width:250px; height:40px;">
 <aside>To sum up: an atlas of the inflamed gut, a gene network and two foundation models, anchored on human evidence. The data is the IBDverse terminal-ileum atlas, the models ran on Helical, the evidence tiers come from Open Targets, and the pipeline was built with Claude Code. Thank you. I am happy to take questions.</aside>
 </section>
 </main>
