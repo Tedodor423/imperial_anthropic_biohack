@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IBD target ranking</title>
+<style>
+:root {
+  color-scheme: light;
+  --plane: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666; --grid: #e7e7e7; --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10); --hover: rgba(11,11,11,0.04);
+  --fib: #257de0; --mye: #f47230; --both: #00b894; --none: #b5b5b5;   /* cell group where the gene is up */
+  --mono: #ee7fac;
+  --list: #6a4ce2; --base: #b5b5b5;                                    /* this list against the baseline */
+  --c-h: #cfcfcf; --c-u: #8f8f8f; --c-i: #474747;                      /* healthy, uninflamed, inflamed */
+  --good: #0aac23; --warn: #fbb315; --idle: #c2c2c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --plane: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c; --grid: #303030; --axis: #474747;
+    --border: rgba(255,255,255,0.10); --hover: rgba(255,255,255,0.05);
+    --fib: #338ced; --mye: #e76624; --both: #00a888; --none: #6b6b6b; --mono: #e24d8b;
+    --list: #9887ef; --base: #6b6b6b;
+    --c-h: #555555; --c-u: #9c9c9c; --c-i: #e0e0e0;
+    --idle: #474747;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 2px; }
+h2 { font-size: 16px; margin: 0 0 4px; }
+h3 { font-size: 20px; margin: 0; }
+.sub, .note { color: var(--ink2); }
+.note { font-size: 12.5px; margin: 2px 0 10px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+section { margin-top: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile .big { font-size: 30px; font-weight: 650; line-height: 1.15; }
+.tile .lbl { color: var(--ink2); font-size: 12.5px; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px 18px; margin: 8px 0 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; }
+.ico { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; margin-top: 1px; color: #fff; }
+.ico.done { background: var(--good); }
+.ico.waiting { background: var(--warn); color: #0b0b0b; }
+.ico.partial { background: transparent; border: 2px solid var(--good); color: var(--ink); }
+.ico.todo { background: transparent; border: 2px solid var(--idle); }
+.ico.running { background: transparent; border: 2px solid var(--ink2); color: var(--ink); line-height: 0.6; }
+.steps .st { font-size: 11.5px; color: var(--ink2); }
+.steps b { font-weight: 600; }
+.two { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.half { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 980px) { .two, .half { grid-template-columns: minmax(0, 1fr); } }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink2); margin: 6px 0; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.legend i.sq { border-radius: 3px; }
+.legend i.ln { width: 22px; height: 0; border-top: 2px solid var(--axis); border-radius: 0; vertical-align: 3px; }
+.legend i.ln.lr { border-top: 2px solid var(--ink2); }
+svg { display: block; width: 100%; height: auto; }
+.e { stroke: var(--axis); stroke-width: 0.8; opacity: 0.55; }
+.e.lr { stroke: var(--ink2); stroke-width: 1.4; opacity: 0.75; }
+.n { cursor: pointer; }
+.n circle { stroke: var(--surface); stroke-width: 2; }
+.n circle.ring { stroke: var(--ink); stroke-width: 1.6; }
+.n text { font-size: 10.5px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.c-in { fill: var(--list); } .c-out { fill: var(--none); }
+.c-fib { fill: var(--fib); } .c-mye { fill: var(--mye); } .c-both { fill: var(--both); } .c-none { fill: var(--none); }
+svg.focus .n:not(.hot) { opacity: 0.15; }
+svg.focus .e:not(.hot) { opacity: 0.04; }
+.e.hot { stroke: var(--ink); opacity: 0.8; }
+.n.sel circle { stroke: var(--list); stroke-width: 3.5; }
+.n.sel text { font-weight: 700; font-size: 12px; }
+#detail { position: sticky; top: 12px; }
+.chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink2); white-space: nowrap; }
+.chip.link { cursor: pointer; color: var(--ink); margin: 0 4px 4px 0; }
+.chip.link:hover { background: var(--hover); }
+.kv { display: grid; grid-template-columns: 150px 1fr 46px; gap: 5px 8px; align-items: center; margin: 10px 0; font-size: 12.5px; }
+.meter { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--ink2); border-radius: 4px; }
+.kv .v { text-align: right; font-variant-numeric: tabular-nums; }
+.grp { margin-top: 10px; }
+.grp .gname { font-weight: 600; font-size: 12.5px; }
+.bars { display: grid; grid-template-columns: 78px 1fr 62px; gap: 3px 8px; align-items: center; font-size: 12px; margin-top: 3px; }
+.bars .b { height: 10px; border-radius: 0 4px 4px 0; min-width: 1px; }
+.bars .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.b-H { background: var(--c-h); } .b-U { background: var(--c-u); } .b-I { background: var(--c-i); }
+dl { margin: 10px 0 0; display: grid; grid-template-columns: 150px 1fr; gap: 5px 8px; font-size: 12.5px; }
+dt { color: var(--ink2); } dd { margin: 0; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+button, input { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; }
+button { cursor: pointer; }
+button.on { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+input { min-width: 180px; }
+.scroll { overflow-x: auto; max-height: 640px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+th { position: sticky; top: 0; background: var(--surface); text-align: left; font-weight: 600; color: var(--ink2); padding: 6px 8px; border-bottom: 1px solid var(--axis); cursor: pointer; white-space: nowrap; user-select: none; }
+td { padding: 5px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--hover); }
+tbody tr.sel { background: var(--hover); box-shadow: inset 3px 0 0 var(--list); }
+.cellbar { display: grid; grid-template-columns: 70px 34px; gap: 6px; align-items: center; }
+.cellbar .m { height: 7px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.cellbar .m i { display: block; height: 100%; border-radius: 4px; background: var(--ink2); }
+.cellbar .m i.fib { background: var(--fib); } .cellbar .m i.mye { background: var(--mye); } .cellbar .m i.list { background: var(--list); }
+.cellbar span { font-variant-numeric: tabular-nums; text-align: right; }
+.hb { display: grid; grid-template-columns: minmax(120px, 230px) 1fr; gap: 6px 10px; align-items: center; font-size: 12.5px; }
+.hb .pair { display: grid; gap: 2px; }
+.hb .row { display: grid; grid-template-columns: 1fr 34px; gap: 6px; align-items: center; }
+.hb .bar { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; }
+.hb .bar.list { background: var(--list); } .hb .bar.base { background: var(--base); }
+.hb .v { font-variant-numeric: tabular-nums; }
+.maps { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.map { max-width: 760px; }
+.map canvas { width: 100%; aspect-ratio: 1.3; display: block; }
+.gl { stroke: var(--grid); } .gl.zero { stroke: var(--axis); } .thr { stroke: var(--ink2); stroke-dasharray: 4 3; }
+.tick { font-size: 12px; fill: var(--ink2); } .rowlab { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.nul { fill: none; stroke: var(--ink2); stroke-width: 1.2; } .kodot { fill: var(--none); opacity: 0.75; }
+.hitdot { fill: var(--list); stroke: var(--surface); stroke-width: 1.5; } .hitdot[data-g]:not([data-g=""]) { cursor: pointer; }
+.hitlab { font-size: 11px; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--surface); padding: 6px 9px; border-radius: 7px; font-size: 12px; max-width: 300px; line-height: 1.4; }
+#tip b { font-weight: 650; }
+footer { margin-top: 18px; color: var(--ink2); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IBD target ranking</h1>
+  <div class="sub" id="subtitle">Loading…</div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card">
+    <h2>Where the pipeline stands</h2>
+    <ul class="steps" id="steps"></ul>
+  </section>
+
+  <section class="card" id="mapcard" hidden>
+    <h2>Cell maps</h2>
+    <div class="controls" id="mapmode"></div>
+    <div class="legend" id="maplegend"></div>
+    <div class="maps" id="maps"></div>
+  </section>
+
+  <section class="card" id="screencard" hidden>
+    <h2>Knockout screen: every knockout against the random-gene knockouts</h2>
+    <div class="note">Each dot is one gene switched off in inflamed cells of that cell type, shown per foundation model. Further right means the model places the edited cells closer to healthy cells than a random gene's knockout does. "Donor halves agree" is the correlation between the scores from two halves of the donors: near 0 means that model carries no repeatable signal for that cell type. A one-gene edit moves a cell far less than the distance between neighbouring cells, so this is shown as a measured shift, not on the map.</div>
+    <div class="legend"><span><i style="background:var(--list)"></i>Beats the random-gene knockouts in both models (z above 2)</span><span><i style="background:var(--none)"></i>Other knockouts</span><span><i style="background:transparent;border:1.4px solid var(--ink2)"></i>Random-gene knockouts</span></div>
+    <div id="screen"></div>
+  </section>
+
+  <section class="card" id="simcard" hidden>
+    <h2>Which knockouts the model treats as alike</h2>
+    <div class="note">Two genes are linked when switching either one off moves the cells in the same direction in Geneformer's embedding (cosine similarity of 0.4 or more). The network is read out of the model, not taken from a database: it groups genes that act together in that cell type. Hover a gene to see its group; click one that is in the top 100 to open it.</div>
+    <div class="controls" id="simmode"></div>
+    <div class="legend"><span><i style="background:var(--list)"></i>In the top 100</span><span><i style="background:var(--none)"></i>Screened, not in the list</span><span>Larger = its knockout moves cells further toward healthy</span></div>
+    <div id="similar"></div>
+  </section>
+
+  <section class="two">
+    <div class="card">
+      <h2>The 100 targets as a network</h2>
+      <div class="note">Each target is linked to its strongest partners among the other targets. Hover to see a target's links, click to open it.</div>
+      <div class="legend" id="netlegend"></div>
+      <div id="network"></div>
+    </div>
+    <div class="card" id="detail"></div>
+  </section>
+
+  <section class="card">
+    <h2>All 100 targets</h2>
+    <div class="controls" id="controls"></div>
+    <div class="scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+
+  <section class="half">
+    <div class="card">
+      <h2>Known IBD targets in the top 100</h2>
+      <div class="note">Internal check against Open Targets labels that were held out of each gene's own score. It stands in for the organisers' hidden list; it is not their score.</div>
+      <div class="legend"><span><i class="sq" style="background:var(--list)"></i>This list</span><span><i class="sq" style="background:var(--base)"></i>Top 100 by differential expression</span></div>
+      <div class="hb" id="validation"></div>
+    </div>
+    <div class="card">
+      <h2>Pathways covered</h2>
+      <div class="note">Number of the 100 targets in each KEGG pathway.</div>
+      <div class="hb" id="pathways"></div>
+    </div>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const f = (v, d = 2) => v == null ? "–" : Number(v).toFixed(d);
+const CAT = {fib: "Up in inflamed fibroblasts", mye: "Up in inflamed macrophages / monocytes", both: "Up in both", none: "Not changed in the focus cells"};
+const POOL = {genetics: "Genetics-led", coloc: "Atlas-genetics", evidence: "Network-led", atlas: "Atlas-led", coverage: "Pathway-led"};
+const STATE = {done: ["✓", "Done"], waiting: ["!", "Waiting for you"], running: ["…", "Running"], partial: ["", "Partly done"], todo: ["", "Not started"]};
+const fp = p => p == null ? "" : p < 0.001 ? p.toExponential(0) : p.toFixed(p < 0.01 ? 3 : 2);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let mapMode = "group";
+const COND = {H: "Healthy", U: "Uninflamed", I: "Inflamed"};
+let D = null, byGene = {}, selected = null, sortKey = "rank", sortDir = 1, pool = "all", query = "";
+
+const known = t => (t.clin > 0 ? 2 : 0) + (t.animal > 0 ? 1 : 0);
+const knownText = t => [t.clin > 0 ? "Clinical" : "", t.animal > 0 ? "Animal model" : ""].filter(Boolean).join(" + ") || "–";
+
+function tiles() {
+  const n = p => D.targets.filter(t => t.pool === p).length;
+  const covered = D.pathways.filter(p => p.n >= 3).length;
+  let h = `<div class="card tile"><div class="big">${D.targets.length}</div><div class="lbl">targets in list ${esc(D.tag)}<br>${n("genetics")} genetics-led${n("coloc") ? ` · ${n("coloc")} atlas-genetics` : ""} · ${n("evidence")} network-led · ${n("atlas")} atlas-led · ${n("coverage")} pathway-led</div></div>`;
+  D.validation.slice(0, 3).forEach(v => {
+    h += `<div class="card tile"><div class="big">${v.list}</div><div class="lbl">${esc(v.label)} in the top 100<br>differential-expression baseline: ${v.baseline}</div></div>`;
+  });
+  h += `<div class="card tile"><div class="big">${covered}<span class="lbl"> of ${D.n_pathways}</span></div><div class="lbl">pathways with 3 or more targets</div></div>`;
+  h += `<div class="card tile"><div class="big" id="clock">–</div><div class="lbl">until the deadline (Sunday 12:00)</div></div>`;
+  $("tiles").innerHTML = h;
+  clock();
+}
+
+function clock() {
+  if (!D || !$("clock")) return;
+  const ms = new Date(D.deadline) - new Date();
+  $("clock").textContent = ms <= 0 ? "passed" : `${Math.floor(ms / 3.6e6)} h ${String(Math.floor(ms % 3.6e6 / 6e4)).padStart(2, "0")} min`;
+}
+
+function steps() {
+  $("steps").innerHTML = D.steps.map(s => `<li><span class="ico ${s.state}" aria-hidden="true">${STATE[s.state][0]}</span>
+    <div><b>${esc(s.name)}</b><div class="st">${STATE[s.state][1]} · ${esc(s.note)}</div></div></li>`).join("");
+}
+
+function network() {
+  const W = 1000, H = 700, px = 50, py = 28;
+  const P = {};
+  D.targets.forEach(t => P[t.gene] = [px + t.x * (W - 2 * px - 40), py + t.y * (H - 2 * py)]);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Network of the 100 targets">`;
+  s += D.edges.map(([a, b, k]) => `<line class="e${k === "ligand_receptor" ? " lr" : ""}" data-a="${a}" data-b="${b}" x1="${P[a][0].toFixed(1)}" y1="${P[a][1].toFixed(1)}" x2="${P[b][0].toFixed(1)}" y2="${P[b][1].toFixed(1)}"/>`).join("");
+  s += D.targets.map(t => {
+    const r = 4.5 + 5.5 * (1 - (t.rank - 1) / D.targets.length);
+    const tipText = `<b>${t.gene}</b> · rank ${t.rank}<br>${POOL[t.pool]} · ${CAT[t.cat]}${t.gen >= 0.5 ? "<br>Human genetic support" : ""}`;
+    return `<g class="n" data-g="${t.gene}" transform="translate(${P[t.gene][0].toFixed(1)},${P[t.gene][1].toFixed(1)})" data-tip="${esc(tipText)}">
+      <circle r="${r.toFixed(1)}" class="c-${t.cat}${t.gen >= 0.5 ? " ring" : ""}"/><text x="${(r + 3).toFixed(1)}" y="3.5">${t.gene}</text></g>`;
+  }).join("") + "</svg>";
+  $("network").innerHTML = s;
+  $("netlegend").innerHTML = ["fib", "mye", "both", "none"].map(c => `<span><i style="background:var(--${c})"></i>${CAT[c]}</span>`).join("") +
+    `<span><i style="background:transparent;border:1.6px solid var(--ink)"></i>Outlined: human genetic support</span>
+     <span><i class="ln lr"></i>Ligand-receptor pair</span><span><i class="ln"></i>Protein interaction</span><span>Larger = ranked higher</span>`;
+  const svg = $("network").firstElementChild;
+  const light = g => {
+    svg.classList.toggle("focus", !!g);
+    svg.querySelectorAll(".hot").forEach(el => el.classList.remove("hot"));
+    if (!g) return;
+    const near = new Set([g]);
+    svg.querySelectorAll(".e").forEach(el => {
+      if (el.dataset.a === g || el.dataset.b === g) { el.classList.add("hot"); near.add(el.dataset.a); near.add(el.dataset.b); }
+    });
+    svg.querySelectorAll(".n").forEach(el => el.classList.toggle("hot", near.has(el.dataset.g)));
+  };
+  svg.addEventListener("mouseover", e => { const n = e.target.closest(".n"); if (n) light(n.dataset.g); });
+  svg.addEventListener("mouseout", e => { if (e.target.closest(".n")) light(null); });
+  svg.addEventListener("click", e => { const n = e.target.closest(".n"); if (n) select(n.dataset.g); });
+}
+
+function detail() {
+  const t = byGene[selected];
+  if (!t) { $("detail").innerHTML = ""; return; }
+  const maxEv = Math.max(...D.targets.map(x => x.p_ev)), maxNet = Math.max(...D.targets.map(x => x.net_gen));
+  const meter = (label, v, max, text) => `<span>${label}</span><div class="meter"><i style="width:${Math.max(0, Math.min(100, 100 * (v || 0) / max)).toFixed(0)}%"></i></div><span class="v">${text}</span>`;
+  let h = `<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><h3>${t.gene}</h3><span class="sub">rank ${t.rank}</span><span class="chip">${POOL[t.pool]}</span></div>
+    <div class="note">${esc(D.pools[t.pool])}${t.cls ? " " + esc(t.cls) + "." : ""}</div>
+    ${t.gen_from ? `<div class="note">Genetic support inherited from ${esc(t.gen_from)}, the other subunit of its protein complex.</div>` : ""}
+    <div class="kv">${meter("Human genetics", t.gen, 1, f(t.gen))}${meter("Evidence model", t.p_ev, maxEv, f(t.p_ev))}${meter("Genetics via network", t.net_gen, maxNet, f(t.net_gen, 3))}</div>`;
+  h += `<h2 style="margin-top:12px">Expression per donor group</h2><div class="note">Mean counts per million across donors.</div>`;
+  const groups = Object.entries(t.expr);
+  if (!groups.length) h += `<div class="note">Too sparse in fibroblasts, macrophages and monocytes to compare.</div>`;
+  groups.forEach(([name, e]) => {
+    const max = Math.max(e.H || 0, e.U || 0, e.I || 0, 1e-9);
+    const fold = e.lfc == null ? "" : `Inflamed against healthy: ${(2 ** e.lfc).toFixed(e.lfc > 3.3 ? 0 : 1)}x${e.padj == null ? "" : `, adjusted p = ${fp(e.padj)}`}${e.test === "detection" ? " (sparse gene, detection test)" : ""}`;
+    h += `<div class="grp"><div class="gname">${name}</div><div class="bars">` +
+      ["H", "U", "I"].map(c => `<span>${COND[c]}</span><div><div class="b b-${c}" style="width:${(100 * (e[c] || 0) / max).toFixed(0)}%" data-tip="${esc(`<b>${t.gene}</b> in ${name.toLowerCase()}<br>${COND[c]}: ${f(e[c], 1)} CPM`)}"></div></div><span class="v">${f(e[c], 1)}</span>`).join("") +
+      `</div><div class="note" style="margin:3px 0 0">${fold}</div></div>`;
+  });
+  const ko = t.ko ? `In ${esc(t.ko.group)}, against random-gene knockouts: ${Object.entries(t.ko.by_model).map(([m, z]) => `${esc(m)} z = ${z}`).join(", ")} (combined ${f(t.ko.z, 1)}); ${t.ko.drop >= 0.1 ? "the edit changes the cell's identity" : "cell identity kept"}`
+    : (D.has_ko ? "Not in the knockout screen" : "Foundation models not run yet");
+  h += `<dl>
+    <dt>In-silico knockout</dt><dd>${ko}</dd>
+    <dt>Colocalisation</dt><dd>${t.coloc ? `IBD risk signal shares a cause with this gene's expression (probability ${f(t.coloc)}, strongest in ${esc(t.coloc_where.replaceAll("_", " "))}); reported, not used in the ranking` : "–"}</dd>
+    <dt>Signalling partner</dt><dd>${t.partner ? `${t.side === "ligand" ? `${t.gene} → ${esc(t.partner)}` : `${esc(t.partner)} → ${t.gene}`} (ligand → receptor)` : "–"}</dd>
+    <dt>Most expressed in</dt><dd>${t.where.map(([l, v]) => `${esc(l)} (${f(v, 0)})`).join(", ")}</dd>
+    <dt>Druggability</dt><dd>${t.tract === 2 ? "Strong structural basis for a small molecule or antibody" : "Weaker structural basis"}</dd>
+    <dt>Pathways</dt><dd>${t.pathways.length ? t.pathways.map(esc).join(", ") : "–"}</dd>
+    <dt>Known IBD target</dt><dd>${knownText(t)} <span class="sub">(held out of this gene's score)</span></dd>
+    <dt>Linked targets (${t.links.length})</dt><dd>${t.links.slice(0, 18).map(g => `<span class="chip link" data-g="${g}">${g}</span>`).join("")}${t.links.length > 18 ? ` <span class="sub">and ${t.links.length - 18} more</span>` : ""}</dd>
+  </dl>`;
+  $("detail").innerHTML = h;
+  $("detail").querySelectorAll(".chip.link").forEach(c => c.addEventListener("click", () => select(c.dataset.g)));
+}
+
+function cols() {
+  const maxEv = Math.max(...D.targets.map(x => x.p_ev));
+  const bar = (v, max, cls, d = 2) => `<div class="cellbar"><div class="m"><i class="${cls}" style="width:${Math.max(0, Math.min(100, 100 * (v || 0) / max)).toFixed(0)}%"></i></div><span>${f(v, d)}</span></div>`;
+  const c = [
+    {k: "rank", t: "Rank", cell: t => t.rank},
+    {k: "gene", t: "Gene", cell: t => `<b>${t.gene}</b>`},
+    {k: "pool", t: "Why it is listed", cell: t => `<span class="chip">${POOL[t.pool]}</span>`},
+    {k: "gen", t: "Human genetics", cell: t => bar(t.gen, 1, "")},
+    {k: "p_ev", t: "Evidence model", cell: t => bar(t.p_ev, maxEv, "")},
+    {k: "up_fib", t: "Up in inflamed fibroblasts", cell: t => bar(t.up_fib, 12, "fib", 1)},
+    {k: "up_mye", t: "Up in inflamed macrophages / monocytes", cell: t => bar(t.up_mye, 12, "mye", 1)},
+  ];
+  if (D.has_ko) c.push({k: "koz", t: "Knockout moves cells toward healthy", cell: t => t.ko ? bar(t.ko.z, 6, "list", 1) : "–"});
+  c.push({k: "partner", t: "Signalling partner", cell: t => t.partner ? esc(t.partner) : "–"},
+         {k: "known", t: "Known IBD target (held out)", cell: t => knownText(t)});
+  return c;
+}
+
+function table() {
+  const C = cols();
+  const val = (t, k) => k === "known" ? known(t) : k === "koz" ? (t.ko ? t.ko.z : null) : t[k];
+  $("thead").innerHTML = "<tr>" + C.map(c => `<th data-k="${c.k}">${c.t}${sortKey === c.k ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
+  const q = query.trim().toUpperCase();
+  const rows = D.targets.filter(t => (pool === "all" || t.pool === pool) && (!q || t.gene.includes(q) || (t.partner || "").includes(q)))
+    .sort((a, b) => {
+      const x = val(a, sortKey), y = val(b, sortKey);
+      if (x == null && y == null) return a.rank - b.rank;
+      if (x == null) return 1;
+      if (y == null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir || a.rank - b.rank;
+    });
+  $("tbody").innerHTML = rows.map(t => `<tr data-g="${t.gene}" class="${t.gene === selected ? "sel" : ""}">${C.map(c => `<td>${c.cell(t)}</td>`).join("")}</tr>`).join("") ||
+    `<tr><td colspan="${C.length}" class="sub">No target matches.</td></tr>`;
+}
+
+function controls() {
+  const n = p => p === "all" ? D.targets.length : D.targets.filter(t => t.pool === p).length;
+  $("controls").innerHTML = ["all", "genetics", "coloc", "evidence", "atlas", "coverage"].filter(p => p === "all" || n(p)).map(p => `<button data-p="${p}" class="${pool === p ? "on" : ""}">${p === "all" ? "All" : POOL[p]} (${n(p)})</button>`).join("") +
+    `<input id="q" type="search" placeholder="Find a gene" aria-label="Find a gene" value="${esc(query)}"><span class="sub">Bars for "up in inflamed" are z-scores, capped at 12. Click a column to sort.</span>`;
+  $("controls").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { pool = b.dataset.p; controls(); table(); }));
+  $("q").addEventListener("input", e => { query = e.target.value; table(); });
+}
+
+function charts() {
+  const max = Math.max(...D.validation.map(v => Math.max(v.list, v.baseline)), 1);
+  $("validation").innerHTML = D.validation.map(v => `<span>${esc(v.label)}</span><div class="pair">
+      <div class="row"><div><div class="bar list" style="width:${(100 * v.list / max).toFixed(0)}%" data-tip="${esc(`<b>This list</b><br>${v.label}: ${v.list} of 100`)}"></div></div><span class="v">${v.list}</span></div>
+      <div class="row"><div><div class="bar base" style="width:${(100 * v.baseline / max).toFixed(0)}%" data-tip="${esc(`<b>Top 100 by differential expression</b><br>${v.label}: ${v.baseline} of 100`)}"></div></div><span class="v">${v.baseline}</span></div>
+    </div>`).join("") || `<span class="sub">No validation table yet.</span>`;
+  const pm = Math.max(...D.pathways.map(p => p.n), 1);
+  $("pathways").innerHTML = D.pathways.map(p => `<span>${esc(p.name)}</span><div class="row"><div><div class="bar list" style="width:${(100 * p.n / pm).toFixed(0)}%" data-tip="${esc(`<b>${p.name}</b><br>${p.n} of the 100 targets`)}"></div></div><span class="v">${p.n}</span></div>`).join("");
+}
+
+function maps() {
+  $("mapcard").hidden = !D.maps.length;
+  if (!D.maps.length) return;
+  $("mapmode").innerHTML = [["group", "Colour by cell type"], ["inflamed", "Highlight inflamed tissue"]]
+    .map(([k, t]) => `<button data-m="${k}" class="${mapMode === k ? "on" : ""}">${t}</button>`).join("");
+  $("mapmode").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { mapMode = b.dataset.m; maps(); }));
+  $("maplegend").innerHTML = mapMode === "group"
+    ? `<span><i style="background:var(--fib)"></i>Fibroblasts</span><span><i style="background:var(--mye)"></i>Macrophages</span><span><i style="background:var(--mono)"></i>Monocytes</span><span><i style="background:var(--none)"></i>Other cell types</span>`
+    : `<span><i style="background:var(--c-i)"></i>Cells from inflamed tissue</span><span><i style="background:var(--c-h)"></i>Cells from healthy or uninflamed tissue</span>`;
+  $("maps").innerHTML = D.maps.map((m, i) => `<div class="map"><div class="gname">${esc(m.title)}</div><canvas id="map${i}"></canvas><div class="note">${esc(m.note)}</div></div>`).join("");
+  D.maps.forEach((m, i) => drawMap($("map" + i), m));
+}
+
+function drawMap(cv, m) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight, pad = 16;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const c = cv.getContext("2d");
+  c.scale(dpr, dpr);
+  const X = v => pad + v / 1000 * (w - 2 * pad), Y = v => pad + v / 1000 * (h - 2 * pad);
+  const n = m.x.length, r = n > 10000 ? 1.1 : 2.2, byGroup = mapMode === "group";
+  const colour = byGroup ? [css("--fib"), css("--mye"), css("--mono"), css("--none")] : [css("--c-h"), css("--c-i")];
+  for (const pass of (byGroup ? [3, 0, 1, 2] : [0, 1])) {          // context first, the cells of interest on top
+    c.fillStyle = colour[pass];
+    c.globalAlpha = (byGroup ? pass === 3 : pass === 0) ? 0.35 : 0.75;
+    c.beginPath();
+    for (let i = 0; i < n; i++) {
+      if ((byGroup ? m.g[i] : m.f[i]) !== pass) continue;
+      const x = X(m.x[i]), y = Y(m.y[i]);
+      c.moveTo(x + r, y);
+      c.arc(x, y, r, 0, 6.2832);
+    }
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+  for (const [name, x, y, bold] of m.marks) {
+    c.font = `${bold ? "600 13px" : "11.5px"} system-ui, sans-serif`;
+    c.lineWidth = 3.5; c.strokeStyle = css("--surface");
+    c.strokeText(name, X(x), Y(y));
+    c.fillStyle = css(bold ? "--ink" : "--ink2");
+    c.fillText(name, X(x), Y(y));
+  }
+  cv.onmousemove = e => {
+    const b = cv.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+    let best = -1, bd = 49;
+    for (let i = 0; i < n; i++) {
+      const dx = X(m.x[i]) - mx, dy = Y(m.y[i]) - my, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = i; }
+    }
+    tip.hidden = best < 0;
+    if (best < 0) return;
+    tip.textContent = m.texts[m.t[best]];
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+    tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
+  };
+  cv.onmouseleave = () => { tip.hidden = true; };
+}
+
+function screen() {
+  $("screencard").hidden = !D.screen.length;
+  if (!D.screen.length) return;
+  const W = 1000, rowH = 92, padL = 250, padR = 28, top = 14;
+  const all = D.screen.flatMap(g => g.ko.map(k => k[1]).concat(g.null)).filter(v => v != null);
+  const lo = -6, hi = Math.min(14, Math.max(6, 2 * Math.ceil(Math.max(...all) / 2)));   // values beyond the axis sit on its edge
+  const X = v => padL + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (W - padL - padR);
+  const bottom = top + rowH * D.screen.length, H = bottom + 46;
+  const spread = name => { let h = 2166136261; for (const ch of name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 1000 / 1000 - 0.5) * (rowH - 30); };
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Knockout z-scores per cell type">`;
+  for (let v = lo; v <= hi; v += 2) s += `<line class="gl${v === 0 ? " zero" : ""}" x1="${X(v)}" x2="${X(v)}" y1="${top}" y2="${bottom}"/><text class="tick" x="${X(v)}" y="${bottom + 16}" text-anchor="middle">${v}</text>`;
+  s += `<line class="thr" x1="${X(2)}" x2="${X(2)}" y1="${top}" y2="${bottom}"/>`;
+  s += `<text class="tick" x="${(padL + W - padR) / 2}" y="${bottom + 36}" text-anchor="middle">z-score against random-gene knockouts (right = moved toward healthy; dashed line = 2; values beyond the axis sit on its edge)</text>`;
+  D.screen.forEach((g, gi) => {
+    const y0 = top + gi * rowH + rowH / 2;
+    s += `<text class="rowlab" x="6" y="${y0 - 2}">${esc(g.model)} · ${g.name}</text><text class="tick" x="6" y="${y0 + 14}">donor halves agree: ${g.agreement == null ? "–" : g.agreement}</text>`;
+    s += g.null.map((v, i) => v == null ? "" : `<circle class="nul" cx="${X(v).toFixed(1)}" cy="${(y0 + spread("null" + i)).toFixed(1)}" r="3.2" data-tip="${esc(`Random-gene knockout in ${g.name.toLowerCase()}<br>z = ${v}`)}"/>`).join("");
+    const dots = g.ko.filter(k => k[1] != null);
+    s += dots.filter(k => !k[2]).map((k, i) => `<circle class="kodot" cx="${X(k[1]).toFixed(1)}" cy="${(y0 + spread(k[0])).toFixed(1)}" r="2.6" data-tip="${esc(`<b>${k[0]}</b> knocked out in ${g.name.toLowerCase()} (${g.model})<br>z = ${k[1]}`)}"/>`).join("");
+    const hits = dots.filter(k => k[2]);
+    s += hits.map((k, i) => `<circle class="hitdot" cx="${X(k[1]).toFixed(1)}" cy="${(y0 + spread(k[0])).toFixed(1)}" r="4.2" data-g="${k[3] ? k[0] : ""}" data-tip="${esc(`<b>${k[0]}</b> knocked out in ${g.name.toLowerCase()} (${g.model})<br>z = ${k[1]}, above 2 in every model${k[3] ? "<br>In the top 100: click to open" : ""}`)}"/>`).join("");
+    s += hits.slice(0, 6).map((k, i) => `<text class="hitlab" x="${(X(k[1]) + 7).toFixed(1)}" y="${(y0 + spread(k[0]) + 3.5).toFixed(1)}">${k[0]}</text>`).join("");
+  });
+  $("screen").innerHTML = s + "</svg>";
+}
+
+let simGroup = 0;
+function similar() {
+  $("simcard").hidden = !(D.similar && D.similar.length);
+  if ($("simcard").hidden) return;
+  simGroup = Math.min(simGroup, D.similar.length - 1);
+  $("simmode").innerHTML = D.similar.map((g, i) => `<button data-i="${i}" class="${simGroup === i ? "on" : ""}">${g.name} (${g.nodes.length} genes)</button>`).join("");
+  $("simmode").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { simGroup = +b.dataset.i; similar(); }));
+  const g = D.similar[simGroup], W = 1000, H = 620, px = 40, py = 24;
+  const P = g.nodes.map(n => [px + n[1] * (W - 2 * px - 50), py + n[2] * (H - 2 * py)]);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Knockout-similarity network in ${g.name.toLowerCase()}">`;
+  s += g.edges.map(([a, b, w]) => `<line class="e" data-a="${g.nodes[a][0]}" data-b="${g.nodes[b][0]}" x1="${P[a][0].toFixed(1)}" y1="${P[a][1].toFixed(1)}" x2="${P[b][0].toFixed(1)}" y2="${P[b][1].toFixed(1)}" style="stroke-width:${(0.5 + 2.2 * (w - 0.4)).toFixed(2)}"/>`).join("");
+  s += g.nodes.map((n, i) => {
+    const [gene, , , z, listed, degree] = n, r = 3 + Math.max(0, Math.min(10, z)) * 0.6;
+    const tipText = `<b>${gene}</b> knocked out in ${g.name.toLowerCase()}<br>z toward healthy = ${z}; ${degree} similar knockouts${listed ? "<br>In the top 100: click to open" : ""}`;
+    const label = listed || z >= 3 || degree >= 12;
+    return `<g class="n" data-g="${gene}" data-in="${listed ? 1 : 0}" transform="translate(${P[i][0].toFixed(1)},${P[i][1].toFixed(1)})" data-tip="${esc(tipText)}">
+      <circle r="${r.toFixed(1)}" class="${listed ? "c-in" : "c-out"}"/>${label ? `<text x="${(r + 3).toFixed(1)}" y="3.5">${gene}</text>` : ""}</g>`;
+  }).join("") + "</svg>";
+  $("similar").innerHTML = s;
+  const svg = $("similar").firstElementChild;
+  const light = gene => {
+    svg.classList.toggle("focus", !!gene);
+    svg.querySelectorAll(".hot").forEach(el => el.classList.remove("hot"));
+    if (!gene) return;
+    const near = new Set([gene]);
+    svg.querySelectorAll(".e").forEach(el => { if (el.dataset.a === gene || el.dataset.b === gene) { el.classList.add("hot"); near.add(el.dataset.a); near.add(el.dataset.b); } });
+    svg.querySelectorAll(".n").forEach(el => el.classList.toggle("hot", near.has(el.dataset.g)));
+  };
+  svg.addEventListener("mouseover", e => { const n = e.target.closest(".n"); if (n) light(n.dataset.g); });
+  svg.addEventListener("mouseout", e => { if (e.target.closest(".n")) light(null); });
+  svg.addEventListener("click", e => { const n = e.target.closest(".n"); if (n && n.dataset.in === "1") { select(n.dataset.g); $("detail").scrollIntoView({behavior: "smooth", block: "center"}); } });
+}
+
+function select(g) {
+  selected = g;
+  document.querySelectorAll("#network .n").forEach(n => n.classList.toggle("sel", n.dataset.g === g));
+  document.querySelectorAll("#tbody tr").forEach(r => r.classList.toggle("sel", r.dataset.g === g));
+  detail();
+}
+
+function render() {
+  byGene = Object.fromEntries(D.targets.map(t => [t.gene, t]));
+  if (!byGene[selected]) selected = byGene.OSMR ? "OSMR" : D.targets[0].gene;
+  $("subtitle").textContent = `Crohn's terminal ileum atlas (300,000 cells, 343 donors) with genetics, an interaction network and foundation-model knockouts · list ${D.tag} · updated ${D.built}`;
+  $("footer").textContent = D.has_ko ? "Knockout scores come from Helical foundation models; they are hypotheses, not validated effects."
+    : "The foundation-model knockout screen has not been run yet, so this list has no foundation-model component.";
+  tiles(); steps(); maps(); screen(); similar(); network(); controls(); table(); charts(); select(selected);
+}
+
+$("thead").addEventListener("click", e => {
+  const th = e.target.closest("th");
+  if (!th) return;
+  sortDir = sortKey === th.dataset.k ? -sortDir : (["rank", "gene", "pool", "partner"].includes(th.dataset.k) ? 1 : -1);
+  sortKey = th.dataset.k;
+  table();
+});
+$("tbody").addEventListener("click", e => { const r = e.target.closest("tr[data-g]"); if (r) select(r.dataset.g); });
+$("screen").addEventListener("click", e => { const g = e.target.dataset && e.target.dataset.g; if (g) { select(g); $("detail").scrollIntoView({behavior: "smooth", block: "center"}); } });
+let resizing = null;
+addEventListener("resize", () => { clearTimeout(resizing); resizing = setTimeout(() => { if (D) maps(); }, 200); });
+
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  if (e.target.tagName === "CANVAS") return;   // the cell maps place the tooltip themselves
+  const el = e.target.closest ? e.target.closest("[data-tip]") : null;
+  if (!el) { tip.hidden = true; return; }
+  tip.innerHTML = el.dataset.tip;
+  tip.hidden = false;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
+});
+
+async function load() {
+  try {
+    const d = await (await fetch("data.json?" + Date.now())).json();
+    if (!D || d.built !== D.built) { D = d; render(); }
+  } catch (err) {
+    if (!D) $("subtitle").textContent = "Could not load data.json: " + err;
+  }
+}
+load();
+setInterval(load, 30000);
+setInterval(clock, 20000);
+</script>
+</body>
+</html>
