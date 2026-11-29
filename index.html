@@ -73,6 +73,9 @@ svg.focus .e:not(.hot) { opacity: 0.04; }
 .n.sel text { font-weight: 700; font-size: 12px; }
 #detail { position: sticky; top: 12px; }
 .chip { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--ink2); white-space: nowrap; }
+.chip[class*="src-"]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--none); }
+.chip.src-genetic_association::before { background: var(--list); } .chip.src-clinical::before { background: var(--fib); }
+.chip.src-animal_model::before { background: var(--mye); } .chip.src-atlas_network_knockout::before { background: var(--both); }
 .chip.link { cursor: pointer; color: var(--ink); margin: 0 4px 4px 0; }
 .chip.link:hover { background: var(--hover); }
 .kv { display: grid; grid-template-columns: 150px 1fr 46px; gap: 5px 8px; align-items: center; margin: 10px 0; font-size: 12.5px; }
@@ -196,7 +199,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const f = (v, d = 2) => v == null ? "–" : Number(v).toFixed(d);
 const CAT = {fib: "Up in inflamed fibroblasts", mye: "Up in inflamed macrophages / monocytes", both: "Up in both", none: "Not changed in the focus cells"};
-const POOL = {genetics: "Genetics-led", coloc: "Atlas-genetics", evidence: "Network-led", atlas: "Atlas-led", coverage: "Pathway-led"};
+const POOL = {genetics: "Genetics-led", coloc: "Atlas-genetics", evidence: "Network-led", atlas: "Atlas-led", coverage: "Pathway-led",
+  genetic_association: "Genetic evidence", clinical: "Clinical evidence", animal_model: "Animal-model evidence", atlas_network_knockout: "Atlas, network and knockouts"};
 const STATE = {done: ["✓", "Done"], waiting: ["!", "Waiting for you"], running: ["…", "Running"], partial: ["", "Partly done"], todo: ["", "Not started"]};
 const fp = p => p == null ? "" : p < 0.001 ? p.toExponential(0) : p.toFixed(p < 0.01 ? 3 : 2);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -210,7 +214,7 @@ const knownText = t => [t.clin > 0 ? "Clinical" : "", t.animal > 0 ? "Animal mod
 function tiles() {
   const n = p => D.targets.filter(t => t.pool === p).length;
   const covered = D.pathways.filter(p => p.n >= 3).length;
-  let h = `<div class="card tile"><div class="big">${D.targets.length}</div><div class="lbl">targets in list ${esc(D.tag)}<br>${n("genetics")} genetics-led${n("coloc") ? ` · ${n("coloc")} atlas-genetics` : ""} · ${n("evidence")} network-led · ${n("atlas")} atlas-led · ${n("coverage")} pathway-led</div></div>`;
+  let h = `<div class="card tile"><div class="big">${D.targets.length}</div><div class="lbl">targets in list ${esc(D.tag)}<br>${Object.keys(POOL).filter(p => n(p)).map(p => `${n(p)} ${POOL[p].toLowerCase()}`).join(" · ")}</div></div>`;
   D.validation.slice(0, 3).forEach(v => {
     h += `<div class="card tile"><div class="big">${v.list}</div><div class="lbl">${esc(v.label)} in the top 100<br>differential-expression baseline: ${v.baseline}</div></div>`;
   });
@@ -304,7 +308,7 @@ function cols() {
   const c = [
     {k: "rank", t: "Rank", cell: t => t.rank},
     {k: "gene", t: "Gene", cell: t => `<b>${t.gene}</b>`},
-    {k: "pool", t: "Why it is listed", cell: t => `<span class="chip">${POOL[t.pool]}</span>`},
+    {k: "pool", t: "Where it comes from", cell: t => `<span class="chip src-${t.pool}">${POOL[t.pool]}</span>`},
     {k: "gen", t: "Human genetics", cell: t => bar(t.gen, 1, "")},
     {k: "p_ev", t: "Evidence model", cell: t => bar(t.p_ev, maxEv, "")},
     {k: "up_fib", t: "Up in inflamed fibroblasts", cell: t => bar(t.up_fib, 12, "fib", 1)},
@@ -335,7 +339,7 @@ function table() {
 
 function controls() {
   const n = p => p === "all" ? D.targets.length : D.targets.filter(t => t.pool === p).length;
-  $("controls").innerHTML = ["all", "genetics", "coloc", "evidence", "atlas", "coverage"].filter(p => p === "all" || n(p)).map(p => `<button data-p="${p}" class="${pool === p ? "on" : ""}">${p === "all" ? "All" : POOL[p]} (${n(p)})</button>`).join("") +
+  $("controls").innerHTML = ["all", ...Object.keys(POOL)].filter(p => p === "all" || n(p)).map(p => `<button data-p="${p}" class="${pool === p ? "on" : ""}">${p === "all" ? "All" : POOL[p]} (${n(p)})</button>`).join("") +
     `<input id="q" type="search" placeholder="Find a gene" aria-label="Find a gene" value="${esc(query)}"><span class="sub">Bars for "up in inflamed" are z-scores, capped at 12. Click a column to sort.</span>`;
   $("controls").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { pool = b.dataset.p; controls(); table(); }));
   $("q").addEventListener("input", e => { query = e.target.value; table(); });
