@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171C">
 <title>IBD target ranking</title>
 <meta name="description" content="Ranking drug targets for inflammatory bowel disease: a single-cell atlas, a gene network and two foundation models, anchored on human evidence.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,6 +48,10 @@ p { font-size: 30px; line-height: 1.4; }
 .spacer { flex: 1; }
 .foot { font-size: 24px; color: #6B7080; }
 .dark .foot { color: #9AA0AB; }
+
+/* team wordmark (rainbow, transparent background; used on the dark cover and closing slides) */
+.logo { align-self: flex-start; }
+.logo + .foot { margin-top: 32px; }
 
 /* rows of cards */
 .row { display: flex; gap: 40px; margin-top: 56px; align-items: stretch; }
@@ -109,8 +114,15 @@ p { font-size: 30px; line-height: 1.4; }
 </style>
 <style>
 #progress { position: fixed; left: 0; bottom: 0; height: 4px; width: 0; background: #A796F5; transition: width .25s; z-index: 5 }
-#count { position: fixed; right: 16px; bottom: 12px; z-index: 5; font: 600 14px/1 'Inter', Arial, sans-serif;
-  color: #9AA0AB; background: #15171CCC; padding: 8px 12px; border-radius: 20px; user-select: none }
+#tools { position: fixed; right: 16px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 6;
+  display: flex; gap: 8px; align-items: center }
+#count { font: 600 14px/1 'Inter', Arial, sans-serif; color: #9AA0AB; background: #15171CCC; padding: 8px 12px;
+  border-radius: 20px; user-select: none; cursor: pointer }
+#tools button { font: 600 14px/1 'Inter', Arial, sans-serif; color: #E8E9EC; background: #15171CE6;
+  border: 1px solid #3A3F4B; height: 40px; padding: 0 14px; border-radius: 20px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent }
+#tools button[hidden] { display: none }
+#tools button[aria-pressed="true"] { background: #6A4CE2; border-color: #6A4CE2; color: #FFFFFF }
 #hint { position: fixed; left: 16px; bottom: 12px; z-index: 5; font: 400 14px/1 'Inter', Arial, sans-serif;
   color: #C9CCD3; background: #15171CCC; padding: 8px 12px; border-radius: 20px; transition: opacity .6s; user-select: none }
 #hint.gone { opacity: 0; pointer-events: none }
@@ -120,8 +132,84 @@ p { font-size: 30px; line-height: 1.4; }
 #notes b { display: block; font-size: 13px; letter-spacing: 2px; color: #A796F5; margin-bottom: 8px }
 body.notes #notes { display: block }
 body.notes #progress { bottom: 28vh }
-body.notes #count, body.notes #hint { bottom: calc(28vh + 12px) }
+body.notes #tools, body.notes #hint { bottom: calc(28vh + 12px) }
+/* small screens: bigger touch targets, and the hint sits above the buttons */
+html.small #count { height: 40px; padding: 0 14px; display: flex; align-items: center; color: #E8E9EC;
+  background: #15171CE6; border: 1px solid #3A3F4B }
+html.small #hint { bottom: 64px }
+html.small #notes { font-size: 16px; padding: 14px 18px 20px }
+html.small body.notes #hint { bottom: calc(28vh + 64px) }
 @media (prefers-reduced-motion: reduce) { #stage > section, .fragment, #progress { transition: none } }
+</style>
+<style>
+html.read, html.read body { height: auto; overflow: visible }
+html.read body { background: #15171C; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+html.read #stage { position: static; width: auto; height: auto; transform: none !important }
+html.read #stage > section { position: relative; width: auto; height: auto; overflow: visible; visibility: visible;
+  opacity: 1; transition: none; padding: 44px max(20px, calc(50% - 320px)) 48px }
+html.read #stage > section + section { border-top: 1px solid #00000014 }
+html.read #stage > section#cover, html.read #stage > section#close { min-height: 100vh; min-height: 100svh;
+  padding-top: 72px; padding-bottom: 96px }
+html.read #stage > section:last-child { padding-bottom: 96px }
+
+html.read h1 { font-size: clamp(34px, 9.5vw, 56px); line-height: 1.08; letter-spacing: -1px }
+html.read h2 { font-size: clamp(26px, 6.8vw, 36px); line-height: 1.15; letter-spacing: -0.5px }
+html.read h3 { font-size: 20px; line-height: 1.25 }
+html.read p { font-size: 17px; line-height: 1.5 }
+html.read .eyebrow { font-size: 12px; letter-spacing: 2px; margin-bottom: 14px }
+html.read .lead { font-size: 19px; line-height: 1.4; margin-top: 18px }
+html.read .sub { font-size: 17px; line-height: 1.5; margin-top: 14px }
+html.read .foot { font-size: 13px; line-height: 1.5 }
+html.read .spacer { flex: 1; min-height: 28px }
+html.read .logo { width: 220px !important; height: auto !important }
+html.read .logo + .foot { margin-top: 18px }
+
+html.read .row { flex-direction: column; gap: 14px; margin-top: 24px }
+html.read #list .row { display: grid; grid-template-columns: 1fr 1fr }
+html.read .row .stat { flex: none }
+html.read .card { padding: 20px; border-radius: 14px; gap: 8px }
+html.read .card .body { font-size: 16px; line-height: 1.5 }
+html.read .num { font-size: 52px; line-height: 1 }
+html.read .num.small { font-size: 38px; line-height: 1.1 }
+html.read .cap { font-size: 15px; line-height: 1.45 }
+
+html.read .split { flex-direction: column; align-items: stretch; gap: 28px; margin-top: 24px }
+html.read .split .col { gap: 18px }
+html.read .split .col.narrow, html.read .figure.wide, html.read .figure.half { width: auto }
+html.read .figure { gap: 10px }
+html.read .figure img { width: 100% !important; height: auto !important; max-width: 520px; align-self: center; border-radius: 12px }
+
+html.read .flow { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 24px }
+html.read .flow .step { padding: 20px; border-radius: 14px; gap: 8px }
+html.read .flow .step .body { font-size: 16px; line-height: 1.5 }
+html.read .flow x-shape { width: 40px; height: 22px; align-self: center; transform: rotate(90deg); margin: 6px 0 }
+html.read .tag { font-size: 12px; letter-spacing: 1.5px }
+
+html.read .bars { flex-direction: column; gap: 28px; margin-top: 24px }
+html.read .bars .group { gap: 12px }
+html.read .bars .line { gap: 10px }
+html.read .bars .name { font-size: 15px; width: 104px }
+html.read .bars .track, html.read .bars .fill { height: 16px }
+html.read .bars .val { font-size: 15px; width: 48px }
+
+html.read .steps { gap: 22px; margin-top: 24px }
+html.read .steps .item { gap: 14px }
+html.read .steps .n { font-size: 20px; width: 36px; height: 36px; line-height: 36px; border-radius: 18px; flex: none }
+html.read .steps .body { font-size: 16px; line-height: 1.5 }
+
+html.read .pills { gap: 8px; margin-top: 14px }
+html.read .pill { font-size: 15px; line-height: 1.2; padding: 7px 14px }
+html.read .fragment { opacity: 1 }
+
+/* speaker notes sit under each slide instead of in a fixed panel */
+html.read #notes { display: none !important }
+html.read #hint { display: none }
+html.read body.notes #progress { bottom: 0 }
+html.read body.notes #tools { bottom: max(12px, env(safe-area-inset-bottom)) }
+html.read body.notes #stage aside { display: block; margin-top: 28px; padding: 16px 18px; border-radius: 12px;
+  background: #15171C; color: #E8E9EC; border: 1px solid #3A3F4B; font: 400 15px/1.55 'Inter', Arial, sans-serif }
+html.read body.notes #stage aside::before { content: 'SPEAKER NOTES'; display: block; font-size: 11px; font-weight: 600;
+  letter-spacing: 2px; color: #A796F5; margin-bottom: 6px }
 </style>
 </head>
 <body>
@@ -131,7 +219,7 @@ body.notes #count, body.notes #hint { bottom: calc(28vh + 12px) }
 <h1>Ranking drug targets for inflammatory bowel disease</h1>
 <p class="lead">A single-cell atlas, a gene network and two foundation models, anchored on human evidence</p>
 <div class="spacer"></div>
-<p class="foot">Team Huemongous</p>
+<img width="520" height="81" class="logo" src="fig/huemongous.png" alt="Team Huemongous" style="width:520px; height:81px;">
 <aside>Inflammatory bowel disease has good drugs, but many patients stop responding, so new targets are needed. I ranked the top one hundred using a single-cell atlas of Crohn’s disease, a gene network and two foundation models, and I anchored the result on human evidence. I will walk through the data, the models, one worked example and the ranking.</aside>
 </section>
 <section id="question" data-transition="fade">
@@ -155,7 +243,7 @@ body.notes #count, body.notes #hint { bottom: calc(28vh + 12px) }
 <p class="sub">The donor is the unit, not the cell. Cells from one person are not independent, so every comparison is made between donors.</p>
 </div>
 <div class="figure wide">
-<img src="fig/atlas_map.png" alt="Map of 30,000 atlas cells placed by expression similarity, with fibroblasts, macrophages and monocytes highlighted" style="width:800px; height:623px; object-fit:contain;">
+<img width="800" height="623" src="fig/atlas_map.png" alt="Map of 30,000 atlas cells placed by expression similarity, with fibroblasts, macrophages and monocytes highlighted" style="width:800px; height:623px; object-fit:contain;">
 <p class="cap">Cells placed by expression similarity. Blue: fibroblasts. Orange: macrophages. Pink: monocytes. Grey: the other cell types.</p>
 </div>
 </div>
@@ -216,11 +304,11 @@ body.notes #count, body.notes #hint { bottom: calc(28vh + 12px) }
 <h2>The model groups genes that act together</h2>
 <div class="split">
 <div class="figure half">
-<img src="fig/sim_stat1.png" alt="In macrophages, the knockout of STAT1 resembles the knockouts of interferon-response genes such as GBP1, GBP4, IFIH1 and CXCL10" style="width:540px; height:536px; object-fit:contain;">
+<img width="540" height="536" src="fig/sim_stat1.png" alt="In macrophages, the knockout of STAT1 resembles the knockouts of interferon-response genes such as GBP1, GBP4, IFIH1 and CXCL10" style="width:540px; height:536px; object-fit:contain;">
 <p class="cap"><b>Macrophages.</b> STAT1 sits with the interferon-response genes.</p>
 </div>
 <div class="figure half">
-<img src="fig/sim_osmr.png" alt="In fibroblasts, the knockout of OSMR resembles the knockouts of CXCL1, IL1R1, STAT1, CXCL10 and other inflammatory genes" style="width:540px; height:536px; object-fit:contain;">
+<img width="540" height="536" src="fig/sim_osmr.png" alt="In fibroblasts, the knockout of OSMR resembles the knockouts of CXCL1, IL1R1, STAT1, CXCL10 and other inflammatory genes" style="width:540px; height:536px; object-fit:contain;">
 <p class="cap"><b>Fibroblasts.</b> OSMR sits with inflammatory genes such as CXCL1 and IL1R1.</p>
 </div>
 <div class="col narrow">
@@ -295,42 +383,58 @@ body.notes #count, body.notes #hint { bottom: calc(28vh + 12px) }
 <h1>An atlas, a network and two foundation models, anchored on human evidence</h1>
 <p class="lead">Questions?</p>
 <div class="spacer"></div>
+<img width="400" height="62" class="logo" src="fig/huemongous.png" alt="Team Huemongous" style="width:400px; height:62px;">
 <p class="foot">Built with the IBDverse atlas, Helical (Geneformer and scGPT), Open Targets and Claude Code</p>
 <aside>To sum up: an atlas of the inflamed gut, a gene network and two foundation models, anchored on human evidence. The data is the IBDverse terminal-ileum atlas, the models ran on Helical, the evidence tiers come from Open Targets, and the pipeline was built with Claude Code. Thank you. I am happy to take questions.</aside>
 </section>
 </main>
 <div id="notes" aria-live="polite"></div>
 <div id="progress"></div>
-<div id="hint">← → or click to move · N for speaker notes · F for full screen</div>
+<div id="hint"></div>
+<div id="tools">
+<button id="notes-btn" type="button" aria-pressed="false" hidden>Notes</button>
+<button id="view" type="button" hidden>Slide view</button>
 <div id="count" title="Show or hide speaker notes"></div>
+</div>
 <script>
+const root = document.documentElement;
 const slides = [...document.querySelectorAll('#stage > section')];
 const stage = document.getElementById('stage'), notes = document.getElementById('notes');
 const count = document.getElementById('count'), progress = document.getElementById('progress');
 const hint = document.getElementById('hint');
-let at = 0;
+const viewBtn = document.getElementById('view'), notesBtn = document.getElementById('notes-btn');
+const small = matchMedia('(max-width: 900px), (max-height: 500px)');
+let at = 0, forced = null;          // forced: 'read' or 'slides' once the view button has been used
+let pin = null;                     // slide held in view while images and fonts are still loading
 
 const steps = s => [...s.querySelectorAll('.fragment')];
+const reading = () => root.classList.contains('read');
 
 function fit() {
+  if (reading()) { stage.style.top = ''; stage.style.transform = ''; return; }
   const h = innerHeight - (document.body.classList.contains('notes') ? notes.offsetHeight : 0);
   const k = Math.min(innerWidth / 1920, h / 1080);
   stage.style.top = h / 2 + 'px';
   stage.style.transform = 'translate(-50%, -50%) scale(' + k + ')';
 }
 
-function show(n, revealed) {
-  slides[at].classList.remove('current');
-  at = Math.max(0, Math.min(slides.length - 1, n));
-  steps(slides[at]).forEach(f => f.classList.toggle('visible', revealed));
-  slides[at].classList.add('current');
+function mark() {
   const aside = slides[at].querySelector('aside');
   notes.replaceChildren(Object.assign(document.createElement('b'), {textContent: 'SPEAKER NOTES'}),
                         document.createTextNode(aside ? aside.textContent : ''));
   notes.scrollTop = 0;
   count.textContent = (at + 1) + ' / ' + slides.length;
-  progress.style.width = (100 * (at + 1) / slides.length) + '%';
+  if (!reading()) progress.style.width = (100 * (at + 1) / slides.length) + '%';
   history.replaceState(null, '', '#' + (at + 1));
+}
+
+function show(n, revealed) {
+  slides[at].classList.remove('current');
+  at = Math.max(0, Math.min(slides.length - 1, n));
+  slides[at].classList.add('current');
+  if (reading()) slides[at].scrollIntoView();
+  else steps(slides[at]).forEach(f => f.classList.toggle('visible', revealed));
+  mark();
 }
 
 function next() {
@@ -341,17 +445,39 @@ function back() {
   const f = steps(slides[at]).filter(x => x.classList.contains('visible')).pop();
   if (f) f.classList.remove('visible'); else if (at > 0) show(at - 1, true);
 }
-function toggleNotes() { document.body.classList.toggle('notes'); fit(); }
+
+function toggleNotes() {
+  const before = slides[at].getBoundingClientRect().top;
+  const on = document.body.classList.toggle('notes');
+  notesBtn.setAttribute('aria-pressed', on);
+  if (reading()) scrollBy(0, slides[at].getBoundingClientRect().top - before); else fit();
+}
+
+// Pick the layout for this screen and keep the reader on the same slide.
+function layout() {
+  const read = forced ? forced === 'read' : small.matches;
+  const changed = read !== reading();
+  root.classList.toggle('small', small.matches);
+  root.classList.toggle('read', read);
+  viewBtn.hidden = notesBtn.hidden = !(small.matches || forced);
+  viewBtn.textContent = read ? 'Slide view' : 'Reading view';
+  hint.textContent = small.matches ? 'Swipe or tap to move' : '← → or click to move · N for speaker notes · F for full screen';
+  fit();
+  if (changed) { if (!read) scrollTo(0, 0); show(at, true); }
+}
 
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key;
-  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
+  if (k === 'n' || k === 'N') toggleNotes();
+  else if (k === 'f' || k === 'F') {
+    if (document.fullscreenElement) document.exitFullscreen(); else if (root.requestFullscreen) root.requestFullscreen();
+  }
+  else if (reading()) return;                       // the page scrolls normally
+  else if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); next(); }
   else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); back(); }
   else if (k === 'Home') show(0, false);
   else if (k === 'End') show(slides.length - 1, true);
-  else if (k === 'n' || k === 'N') toggleNotes();
-  else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
   else return;
   hint.classList.add('gone');
 });
@@ -359,21 +485,45 @@ addEventListener('keydown', e => {
 let touchX = null, swiped = false;
 addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; swiped = false; }, {passive: true});
 addEventListener('touchend', e => {
+  if (reading() || e.target.closest('#tools, #notes')) return;
   const dx = e.changedTouches[0].clientX - touchX;
   if (Math.abs(dx) > 50) { swiped = true; dx < 0 ? next() : back(); hint.classList.add('gone'); }
 }, {passive: true});
 addEventListener('click', e => {
+  if (e.target.closest('#view')) { forced = reading() ? 'slides' : 'read'; layout(); return; }
+  if (e.target.closest('#notes-btn, #count')) { toggleNotes(); return; }
+  if (reading() || e.target.closest('#notes')) return;
   if (swiped) { swiped = false; return; }
-  if (e.target.closest('#notes')) return;
-  if (e.target.closest('#count')) { toggleNotes(); return; }
   e.clientX < innerWidth * 0.25 ? back() : next();
   hint.classList.add('gone');
 });
-addEventListener('resize', fit);
+// Reading layout: follow the scroll position with the counter and the progress bar.
+function track() {
+  if (!reading() || pin !== null) return;
+  const y = scrollY + innerHeight * 0.3, max = root.scrollHeight - innerHeight;
+  let n = 0;
+  slides.forEach((s, j) => { if (s.offsetTop <= y) n = j; });
+  progress.style.width = (max > 0 ? Math.min(100, 100 * scrollY / max) : 100) + '%';
+  if (n !== at) { slides[at].classList.remove('current'); at = n; slides[at].classList.add('current'); mark(); }
+}
+// Images and fonts change the page height as they arrive; once they are in, go back to the slide asked for.
+function settle() {
+  if (pin === null) return;
+  if (reading()) slides[pin].scrollIntoView();
+  requestAnimationFrame(() => { pin = null; track(); });
+}
+addEventListener('scroll', track, {passive: true});
+addEventListener('resize', layout);
+small.addEventListener('change', layout);
 addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== at) show(n - 1, false); });
+addEventListener('load', () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(settle));
+['touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { pin = null; }, {once: true, passive: true}));
 
-fit();
-show((parseInt(location.hash.slice(1), 10) || 1) - 1, false);
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const first = (parseInt(location.hash.slice(1), 10) || 1) - 1;   // read before layout(), which rewrites the hash
+layout();
+show(first, false);
+pin = at;
 setTimeout(() => hint.classList.add('gone'), 8000);
 </script>
 </body>
